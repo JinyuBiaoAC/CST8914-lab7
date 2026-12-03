@@ -27,28 +27,30 @@
     </head>
     <body>
         <h1>Feedback form</h1>
-    <form>
+    <form novalidate><!--add novalidate to disable browser validation and allow custom validation-->
         <div class="control">
-          <label>Full name <span class="required">*</span></label><input id="name" name="name" type="text" />
+          <label for="name">Full name (required)<span class="required">*</span></label><input id="name" name="name" type="text" aria-required="true"/><!--add aria-required to indicate that the field is required-->
         </div>
         <div class="control">
-          <label>Biography</label><textarea id="biography" name="biography" type="text"></textarea>
-          <span>Include examples on your skills in JavaScript.</span>
+          <label for="biography">Biography (required)</label><textarea id="biography" name="biography" aria-describedby="biography_description" aria-required="true"></textarea><!--add aria-describedby to make the description accessible-->
+          <span id="biography_description">Include examples on your skills in JavaScript.</span>
         </div>
         
-          <div>Gender</div>
+        <fieldset><!--add fieldset and legend to group the radio buttons and make it accessible-->
+          <legend>Gender (required)</legend>
           <div class="control">
-            <input id="gender_male" name="gender" type="radio" value="male" /><label>Male</label>
+            <input id="gender_male" name="gender" type="radio" value="male" required/><label for="gender_male">Male</label><!--add required to indicate that the field is required-->
           </div>
           <div class="control">
-            <input id="gender_female" name="gender" type="radio" value="female" /><label>Female</label>
+            <input id="gender_female" name="gender" type="radio" value="female" required/><label for="gender_female">Female</label>
           </div>
-        
+        </fieldset>
+
         <div class="control">
-          <input id="accept_agbs" name="accept_agbs" type="checkbox" value="1" /><label>I accept the terms and conditions</label>
+          <input id="accept_agbs" name="accept_agbs" type="checkbox" value="1" aria-required="true"/><label for="accept_agbs">I accept the terms and conditions (required)</label><!--add aria-required to indicate that the field is required-->
         </div>
         <div class="control">
-          <input name="validate" type="hidden" value="1" /><input type="submit" value="Register" />
+          <input name="validate" type="hidden" value="1" /><input type="submit" value="Register"/>
         </div>
       </form>
       
@@ -76,7 +78,7 @@
       
           if ((value = $.urlParam(input)) === null) {
             if ($('fieldset.errors').length === 0) {
-              $('form').prepend('<fieldset class="errors"><legend>Errors</legend><ul></ul></fieldset>');
+              $('form').prepend('<fieldset class="errors" tabindex="-1"><legend>Errors</legend><ul></ul></fieldset>');/*add tabindex="-1" to make the error container focusable for screen readers*/
             }
       
             $referencedElement = null;
@@ -92,19 +94,25 @@
               $referencedElement = $input;
             }
       // R.G. hint: fix next line ;)
-            $error = $('<a>' + message + '</a>');
+            $error = $('<a href="#' + $referencedElement.attr('id') + '">' + message + '</a>');/*make error message a link to the input field*/
             $error.click(function (e) {
               // If we rely on the link's href pointing to the input's ID, it doesn't trigger forms mode in screen readers
               $referencedElement.focus();
               return e.preventDefault();
             });
-            $elementToDescribe.attr('aria-describedby', input + '_description');
+
+            /*preserve existing aria-describedby attribute and add the error message to it*/
+            $error.attr('id', input + '_error');
+            var description = $elementToDescribe.attr('aria-describedby') || '';
+
+            $elementToDescribe.attr(
+              'aria-describedby',
+              (description + ' ' + input + '_error').trim()
+            );
+            
             $errorContainer.append('<li>').find('li:last').append($error);
       
-            if ($(':not(form):focus').length === 0) {
-              // See https://stackoverflow.com/questions/46134247/jquery-setting-focus-doesnt-work-in-ie11/
             
-            }
           } else {
             if ($input.is(':checkbox')) {
               $input.attr('checked', true);
@@ -125,8 +133,11 @@
             validateInput('gender', 'Please tell us your gender!');
             validateInput('accept_agbs', 'You must accept our terms and conditions!');
       
-            if ($('.error').length === 0) {
+            /*if there are no errors, alert the user that all inputs are valid, otherwise focus on the error container*/
+            if ($('.errors').length === 0) {
               return alert('All inputs are valid.');
+            }else{
+              $('.errors').focus();/*focus on the error summary*/
             }
           }
         });
